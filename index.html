@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>SpyKit — OSINT & Стеганография</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --card: #131a22;
+      --border: #1f2d3d;
+      --accent: #00ff88;
+      --accent-dim: rgba(0, 255, 136, 0.12);
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --danger: #ff5555;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px 14px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container { width: 100%; max-width: 480px; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo { font-size: 20px; font-weight: 800; letter-spacing: 0.5px; color: var(--accent); }
+    .badge {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid rgba(0, 255, 136, 0.3);
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--card);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px 8px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #05140c;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    h2 { font-size: 16px; margin-bottom: 6px; color: #fff; }
+    p.desc { font-size: 13px; color: var(--muted); line-height: 1.45; margin-bottom: 14px; }
+    .upload-box {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+      background: rgba(255,255,255,0.01);
+    }
+    .upload-box:active { border-color: var(--accent); background: var(--accent-dim); }
+    .upload-icon { font-size: 32px; margin-bottom: 8px; }
+    input[type="file"] { display: none; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    textarea {
+      width: 100%;
+      background: #0b0f14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 12px;
+      font-size: 14px;
+      resize: vertical;
+      min-height: 76px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--accent); }
+    .btn {
+      width: 100%;
+      background: var(--accent);
+      color: #05140c;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .btn-secondary {
+      background: #1c2632;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .result-box {
+      background: #0b0f14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #161f29;
+      gap: 10px;
+    }
+    .meta-row:last-child { border-bottom: none; }
+    .meta-key { color: var(--muted); }
+    .meta-val { color: #fff; font-weight: 600; text-align: right; word-break: break-word; }
+    .map-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .map-link {
+      text-decoration: none;
+      text-align: center;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid rgba(0, 255, 136, 0.3);
+    }
+    .preview-img {
+      width: 100%;
+      max-height: 180px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: #05140c;
+      padding: 10px 18px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.25s;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; bottom: 28px; }
+    .alert {
+      background: rgba(255, 85, 85, 0.1);
+      border: 1px solid rgba(255, 85, 85, 0.3);
+      color: #ff8888;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.4;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">🕵️ SPYKIT</div>
+      <div class="badge">OFFLINE / LOCAL</div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('exif', this)">🔍 Фото-детектив</button>
+      <button class="tab-btn" onclick="switchTab('ink', this)">🖋️ Скрытый текст</button>
+    </div>
+
+    <!-- ВКЛАДКА 1: EXIF ДЕТЕКТИВ -->
+    <div id="tab-exif" class="panel active">
+      <div class="card">
+        <h2>Анализ метаданных фото</h2>
+        <p class="desc">Загрузи фото, присланное <b>документом</b> в WhatsApp или Telegram, чтобы узнать GPS-координаты, устройство и время съемки.</p>
+        
+        <label class="upload-box" for="photoInput">
+          <div class="upload-icon">📸</div>
+          <div style="font-weight: 700; margin-bottom: 4px;">Выбрать файл из галереи</div>
+          <div style="font-size: 12px; color: var(--muted);">JPG, HEIC, PNG, TIFF</div>
+        </label>
+        <input type="file" id="photoInput" accept="image/*" />
+
+        <div id="exifResult" style="display:none; margin-top: 14px;">
+          <img id="previewImg" class="preview-img" alt="Превью" />
+          <div class="result-box" id="metaList"></div>
+          <div id="mapContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 2: ШПИОНСКИЕ ЧЕРНИЛА -->
+    <div id="tab-ink" class="panel">
+      <div class="card">
+        <h2>Зашифровать в обычный текст</h2>
+        <p class="desc">Секретное послание прячется внутри невидимых символов. В WhatsApp сообщение выглядит абсолютно обычно.</p>
+        
+        <label>1. Обычный текст-прикрытие (видят все):</label>
+        <textarea id="coverText" placeholder="Например: Привет! Как твои дела?">Привет! Как дела?</textarea>
+
+        <label>2. Секретное сообщение (увидит только агент):</label>
+        <textarea id="secretText" placeholder="Введи секретный текст, пароль или координаты..."></textarea>
+
+        <button class="btn" onclick="encodeStego()">🔒 Спрятать и скопировать</button>
+      </div>
+
+      <div class="card">
+        <h2>Расшифровать сообщение</h2>
+        <p class="desc">Скопируй подозрительное сообщение из WhatsApp и вставь сюда, чтобы проявить скрытый слой.</p>
+        
+        <textarea id="decodeInput" placeholder="Вставь текст из мессенджера сюда..."></textarea>
+        
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="pasteText()">📋 Вставить</button>
+          <button class="btn" onclick="decodeStego()">👁️ Проявить</button>
+        </div>
+
+        <div id="decodedBox" class="result-box" style="display:none;">
+          <div style="font-size:11px; color:var(--accent); margin-bottom:4px; font-weight:700;">ОБНАРУЖЕНО СКРЫТОЕ ПОСЛАНИЕ:</div>
+          <div id="decodedOutput" style="font-size:15px; font-weight:600; word-break:break-word;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Скопировано в буфер!</div>
+
+  <script>
+    function switchTab(name, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    // --- 1. ЛОГИКА EXIF-ДЕТЕКТИВА ---
+    document.getElementById('photoInput').addEventListener('change', async function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const resultDiv = document.getElementById('exifResult');
+      const metaList = document.getElementById('metaList');
+      const mapContainer = document.getElementById('mapContainer');
+      const previewImg = document.getElementById('previewImg');
+
+      resultDiv.style.display = 'block';
+      metaList.innerHTML = '<div style="color:var(--muted)">Сканирование бинарных заголовков...</div>';
+      mapContainer.innerHTML = '';
+
+      previewImg.src = URL.createObjectURL(file);
+      previewImg.style.display = 'block';
+
+      try {
