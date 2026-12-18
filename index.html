@@ -4,10 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b0f14" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
   <title>SpyKit — OSINT & Стеганография</title>
-  <script src="https://jsdelivr.net"></script>
   <style>
     :root {
       --bg: #0b0f14;
@@ -66,7 +63,6 @@
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      transition: 0.2s;
     }
     .tab-btn.active {
       background: var(--accent);
@@ -89,13 +85,11 @@
       padding: 24px 16px;
       text-align: center;
       cursor: pointer;
-      transition: 0.2s;
-      background: rgba(255,255,255,0.01);
+      display: block;
     }
-    .upload-box:active { border-color: var(--accent); background: var(--accent-dim); }
     .upload-icon { font-size: 32px; margin-bottom: 8px; }
     input[type="file"] { display: none; }
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    label.field-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
     textarea {
       width: 100%;
       background: #0b0f14;
@@ -109,7 +103,6 @@
       margin-bottom: 12px;
       outline: none;
     }
-    textarea:focus { border-color: var(--accent); }
     .btn {
       width: 100%;
       background: var(--accent);
@@ -120,10 +113,6 @@
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
       margin-bottom: 8px;
     }
     .btn-secondary {
@@ -187,16 +176,6 @@
       z-index: 999;
     }
     .toast.show { opacity: 1; bottom: 28px; }
-    .alert {
-      background: rgba(255, 85, 85, 0.1);
-      border: 1px solid rgba(255, 85, 85, 0.3);
-      color: #ff8888;
-      padding: 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      line-height: 1.4;
-      margin-top: 10px;
-    }
   </style>
 </head>
 <body>
@@ -207,23 +186,20 @@
     </header>
 
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('exif', this)">🔍 Фото-детектив</button>
-      <button class="tab-btn" onclick="switchTab('ink', this)">🖋️ Скрытый текст</button>
+      <button type="button" class="tab-btn active" id="btn-exif">🔍 Фото-детектив</button>
+      <button type="button" class="tab-btn" id="btn-ink">🖋️ Скрытый текст</button>
     </div>
 
-    <!-- ВКЛАДКА 1: EXIF ДЕТЕКТИВ -->
     <div id="tab-exif" class="panel active">
       <div class="card">
         <h2>Анализ метаданных фото</h2>
         <p class="desc">Загрузи фото, присланное <b>документом</b> в WhatsApp или Telegram, чтобы узнать GPS-координаты, устройство и время съемки.</p>
-        
         <label class="upload-box" for="photoInput">
           <div class="upload-icon">📸</div>
           <div style="font-weight: 700; margin-bottom: 4px;">Выбрать файл из галереи</div>
-          <div style="font-size: 12px; color: var(--muted);">JPG, HEIC, PNG, TIFF</div>
+          <div style="font-size: 12px; color: var(--muted);">JPG / JPEG оригиналы</div>
         </label>
         <input type="file" id="photoInput" accept="image/*" />
-
         <div id="exifResult" style="display:none; margin-top: 14px;">
           <img id="previewImg" class="preview-img" alt="Превью" />
           <div class="result-box" id="metaList"></div>
@@ -232,32 +208,25 @@
       </div>
     </div>
 
-    <!-- ВКЛАДКА 2: ШПИОНСКИЕ ЧЕРНИЛА -->
     <div id="tab-ink" class="panel">
       <div class="card">
         <h2>Зашифровать в обычный текст</h2>
         <p class="desc">Секретное послание прячется внутри невидимых символов. В WhatsApp сообщение выглядит абсолютно обычно.</p>
-        
-        <label>1. Обычный текст-прикрытие (видят все):</label>
-        <textarea id="coverText" placeholder="Например: Привет! Как твои дела?">Привет! Как дела?</textarea>
-
-        <label>2. Секретное сообщение (увидит только агент):</label>
-        <textarea id="secretText" placeholder="Введи секретный текст, пароль или координаты..."></textarea>
-
-        <button class="btn" onclick="encodeStego()">🔒 Спрятать и скопировать</button>
+        <label class="field-label">1. Обычный текст-прикрытие (видят все):</label>
+        <textarea id="coverText">Привет! Как дела?</textarea>
+        <label class="field-label">2. Секретное сообщение (увидит только агент):</label>
+        <textarea id="secretText" placeholder="Введи секретный текст или пароль..."></textarea>
+        <button type="button" class="btn" id="btnEncode">🔒 Спрятать и скопировать</button>
       </div>
 
       <div class="card">
         <h2>Расшифровать сообщение</h2>
         <p class="desc">Скопируй подозрительное сообщение из WhatsApp и вставь сюда, чтобы проявить скрытый слой.</p>
-        
         <textarea id="decodeInput" placeholder="Вставь текст из мессенджера сюда..."></textarea>
-        
         <div class="btn-row">
-          <button class="btn btn-secondary" onclick="pasteText()">📋 Вставить</button>
-          <button class="btn" onclick="decodeStego()">👁️ Проявить</button>
+          <button type="button" class="btn btn-secondary" id="btnPaste">📋 Вставить</button>
+          <button type="button" class="btn" id="btnDecode">👁️ Проявить</button>
         </div>
-
         <div id="decodedBox" class="result-box" style="display:none;">
           <div style="font-size:11px; color:var(--accent); margin-bottom:4px; font-weight:700;">ОБНАРУЖЕНО СКРЫТОЕ ПОСЛАНИЕ:</div>
           <div id="decodedOutput" style="font-size:15px; font-weight:600; word-break:break-word;"></div>
@@ -266,15 +235,27 @@
     </div>
   </div>
 
-  <div id="toast" class="toast">Скопировано в буфер!</div>
+  <div id="toast" class="toast">Готово!</div>
 
   <script>
-    function switchTab(name, btn) {
-      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById('tab-' + name).classList.add('active');
-      btn.classList.add('active');
-    }
+    const btnExif = document.getElementById('btn-exif');
+    const btnInk = document.getElementById('btn-ink');
+    const tabExif = document.getElementById('tab-exif');
+    const tabInk = document.getElementById('tab-ink');
+
+    btnExif.addEventListener('click', () => {
+      btnExif.classList.add('active');
+      btnInk.classList.remove('active');
+      tabExif.classList.add('active');
+      tabInk.classList.remove('active');
+    });
+
+    btnInk.addEventListener('click', () => {
+      btnInk.classList.add('active');
+      btnExif.classList.remove('active');
+      tabInk.classList.add('active');
+      tabExif.classList.remove('active');
+    });
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -283,21 +264,44 @@
       setTimeout(() => t.classList.remove('show'), 2200);
     }
 
-    // --- 1. ЛОГИКА EXIF-ДЕТЕКТИВА ---
-    document.getElementById('photoInput').addEventListener('change', async function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
+    function parseExif(buffer) {
+      const view = new DataView(buffer);
+      if (view.byteLength < 4 || view.getUint16(0, false) !== 0xFFD8) return null;
+      let offset = 2;
+      while (offset + 4 < view.byteLength) {
+        const marker = view.getUint16(offset, false);
+        offset += 2;
+        if (marker === 0xFFE1) {
+          const len = view.getUint16(offset, false);
+          if (view.getUint32(offset + 2, false) === 0x45786966) {
+            return readTiff(view, offset + 8);
+          }
+          offset += len;
+        } else if ((marker & 0xFF00) !== 0xFF00) {
+          break;
+        } else {
+          offset += view.getUint16(offset, false);
+        }
+      }
+      return null;
+    }
 
-      const resultDiv = document.getElementById('exifResult');
-      const metaList = document.getElementById('metaList');
-      const mapContainer = document.getElementById('mapContainer');
-      const previewImg = document.getElementById('previewImg');
+    function readTiff(view, start) {
+      const little = view.getUint16(start, false) === 0x4949;
+      const get16 = (o) => view.getUint16(o, little);
+      const get32 = (o) => view.getUint32(o, little);
+      const getStr = (o, l) => {
+        let s = '';
+        for (let i = 0; i < l - 1; i++) {
+          const c = view.getUint8(o + i);
+          if (c === 0) break;
+          s += String.fromCharCode(c);
+        }
+        return s.trim();
+      };
+      const getRat = (o) => {
+        const num = get32(o);
+        const den = get32(o + 4);
+        return den ? num / den : 0;
+      };
 
-      resultDiv.style.display = 'block';
-      metaList.innerHTML = '<div style="color:var(--muted)">Сканирование бинарных заголовков...</div>';
-      mapContainer.innerHTML = '';
-
-      previewImg.src = URL.createObjectURL(file);
-      previewImg.style.display = 'block';
-
-      try {
